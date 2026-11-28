@@ -11,14 +11,17 @@ estimate, and no outcome claim about any graph.
 |---|---|---|---|---|
 | 2026-11-02 | `f6407e5` | Test suite only, against the then-current `main` | 24 passed, 0 failed, 0 errors, 0 skipped | Python 3.11, CPU-only, no GPU |
 | 2026-11-28 | `3e04079` | Fresh clone, pinned dependencies only, all three documented validation commands | 34 passed, 0 failed, 0 errors, 0 skipped; boundary check passed for 30 tracked paths (3 under a documented exemption); byte-compilation clean | Python 3.11, CPU-only, no GPU, fresh virtual environment |
+| 2026-11-28 | `8975b31` | Fresh clone of `origin` at the merged commit, pinned dependencies only, all three documented validation commands | 34 passed, 0 failed, 0 errors, 0 skipped; boundary check passed for 30 tracked paths (3 under a documented exemption); byte-compilation clean | Python 3.11, CPU-only, no GPU, fresh virtual environment |
+| 2026-11-28 | `8975b31` | Continuous-integration workflow on the merged commit, one job per interpreter | 34 passed on each of Python 3.11, 3.12, and 3.13; boundary check passed for 30 tracked paths on each; byte-compilation clean on each | GitHub Actions run 46118536114 on `ubuntu-latest` |
 
 The 2026-11-02 row is kept as history. Its count of 24 reflects the suite as it stood
 before the 2026-11-28 fixes; the suite now holds 34 tests.
 
-### The 2026-11-28 run in detail
+### The 2026-11-28 local runs in detail
 
-Executed in a **fresh clone** of this repository at commit `3e04079`, in a new
-virtual environment holding only the pinned `requirements.txt` dependencies:
+Executed in a **fresh clone** of the repository, in a new virtual environment holding
+only the pinned `requirements.txt` dependencies. The third row above repeats the
+second against a clone of `origin` at the merged commit.
 
 ```bash
 python -m pytest -q
@@ -41,11 +44,21 @@ The shorter form recorded on 2026-11-02 still works as well:
 PYTHONPATH=$PWD:$PWD/src pytest -q
 ```
 
+### The 2026-11-28 continuous-integration run in detail
+
+The workflow in `.github/workflows/ci.yml` was added by the 2026-11-28 work, so this
+is its first run. It was executed on the merged commit `8975b31` as run 46118536114,
+with one job per interpreter. Each of the three jobs ran all three documented
+validation commands, and each reported the same outcome as the local run above.
+
 ## What this establishes
 
 - The code imports cleanly and **34 tests pass with 0 failures** in a fresh clone
-  with only the pinned dependencies installed.
+  with only the pinned dependencies installed, and on every interpreter the workflow
+  covers.
 - The release-boundary scanner reports a clean tree, and the sources byte-compile.
+- The continuous-integration workflow runs the documented commands and reaches a
+  success conclusion on the merged commit.
 - That is real evidence, and it is the kind of evidence this project previously
   lacked.
 
@@ -60,9 +73,8 @@ PYTHONPATH=$PWD:$PWD/src pytest -q
   untested.
 - **Statistical significance was not assessed.** No experiment was run, so there
   is nothing to test.
-- **Only the Python 3.11 interpreter was exercised locally.** The workflow in
-  `.github/workflows/ci.yml` runs the same three commands on Python 3.11, 3.12,
-  and 3.13; a green run there is the record for the other two interpreters.
+- **No interpreter outside 3.11, 3.12, and 3.13 was exercised**, and no
+  platform other than `ubuntu-latest` was.
 
 ## Negative and unverified results
 
@@ -72,9 +84,9 @@ Recorded explicitly, so they are not mistaken for successes:
   described in the README or `docs/` was not re-derived here.
 - **The test suite passing is not evidence the research is correct.** It is
   evidence the code is internally consistent.
-- **The continuous-integration workflow was added by the 2026-11-28 work and was
-  not exercised by the run recorded above**, which was executed locally. Its
-  outcome on the merged commit is a separate record.
+- **The continuous-integration workflow was added by the 2026-11-28 work.** The
+  local run recorded above was executed before the workflow existed, so the
+  workflow's own outcome is the separate continuous-integration row.
 
 ## Reproducing
 

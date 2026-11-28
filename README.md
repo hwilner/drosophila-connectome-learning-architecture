@@ -20,15 +20,17 @@ This independent research repository records a completed structural assessment o
 | `src/` | In-memory labelled directed-graph, null-model, and motif utilities. |
 | `tests/` | Synthetic tests for graph, rewiring, and motif invariants. |
 | `tools/check_public_release_boundary.py` | Tracked-text and tracked-path release-boundary scanner. |
+| `.github/workflows/ci.yml` | Continuous-integration workflow running the validation commands below. |
 | `docs/` | Research status, methods scope, deferred directions, and contribution guidance. |
 
 ## Use and validation
 
-Install the Python requirements in an isolated environment, then run:
+The pinned dependencies require Python 3.11 or newer. Install the Python requirements in an isolated environment, then run the three validation commands:
 
 ```bash
 python -m pytest -q
 python tools/check_public_release_boundary.py
+python -m compileall -q src tests tools
 ```
 
 ## Keywords

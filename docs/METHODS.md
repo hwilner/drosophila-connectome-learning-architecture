@@ -16,15 +16,16 @@ Everything in this section is implemented, tested, and can be verified by runnin
 
 **Completed diagnostics (recorded qualitatively).** Two predefined structural diagnostics were completed on a fixed labelled directed representation: the convergence diagnostic was **non-discriminative** under both predefined reference families, and the reciprocal-pair diagnostic **changed direction** between families. No numerical outcomes are stored in this tree, by design (see Release Boundary).
 
+**Synthetic edge-case coverage (issues #11–#15, all closed).** `collapse_edges` with no eligible non-self edge, rejection of a negative convergence threshold, degree-null rejection of a nonpositive multiplier, class-constrained-null rejection of a missing class assignment, and feed-forward counting with an empty group are each implemented and covered by a synthetic in-memory test.
+
 **Release-boundary scanner (`tools/check_public_release_boundary.py`).** Scans `git ls-files` paths and tracked text for prohibited path categories, binary/output suffixes, external URLs, personal-email patterns, and result-field markers. Every tracked text file is read regardless of its extension, and a tracked file that cannot be read is reported rather than skipped. Four exemptions narrow the scan, each scoped to a single rule and listed in the release boundary document. Run it before every review request.
 
 ## Intended
 
 These directions are defined but not done; open issues track the contributor-sized pieces.
 
-- **Empirical feed-forward-triangle comparison.** The triangle counter is implemented and synthetic-tested only; it has never been run on an approved empirical graph (issues #6, #9). Any such run requires prior maintainer approval of question, graph boundary, representation rules, diagnostic definition, and comparison procedure, evaluated against **both** reference families (issue #18 covers the scientific-owner gate).
-- **Extended synthetic edge-case tests.** Issues #11–#15 specify small data-free tests: `collapse_edges` with no eligible non-self edge, rejection of a negative convergence threshold, degree-null rejection of a nonpositive multiplier, class-constrained-null rejection of a missing class assignment, and feed-forward counting with an empty group.
-- **Documentation tightening.** Issues #9, #10, #16, #17 ask for clearer language on the unrun triangle status, reference-family interpretation limits, and integration of completed rewiring/motif safeguards into methods language.
+- **Empirical feed-forward-triangle comparison.** The triangle counter is implemented and synthetic-tested only; it has never been run on an approved empirical graph. Any such run requires prior maintainer approval of question, graph boundary, representation rules, diagnostic definition, and comparison procedure, evaluated against **both** reference families (issue #18 covers the scientific-owner gate, and its planning cards #19, #20, and #21 are open).
+- **Documentation tightening.** Issues #16 and #17 ask for the integration of the completed rewiring and motif safeguards into the methods scope text. Both name prerequisite cards that are now closed, so confirm with a maintainer that the `blocked` label is current before editing the target section.
 
 ## Design decisions and why
 
@@ -86,8 +87,15 @@ python tools/check_public_release_boundary.py
 python -m compileall -q src tests tools
 ```
 
+The workflow in `.github/workflows/ci.yml` runs these three commands on every push and pull request, so a change that breaks one of them is reported before it reaches review.
+
 **Interpretation discipline.** Software behavior is not a biological claim. Tests verify that code does what its docstring says; they say nothing about fly brains. Structural findings stay separate from functional, learning-related, mechanistic, or causal language — the repository's standing conclusion (inconclusive for enrichment; reference-family-sensitive reciprocal pairs) is the model for how to write about results.
 
 ## Where to start
 
-Issues #11–#15 are deliberately small, data-free, and labeled `good first issue`. Pick one, follow the hygiene rules above, and run the three validation commands before opening your change.
+Every card labelled `good first issue` is now closed (#4, #9, #10, and #11–#15), so none of them is a starting point. The open cards are:
+
+- **#16 and #17** — documentation integration in `docs/METHODS_SCOPE.md`, one section each. Both name prerequisite cards that are now closed, so check with a maintainer that the `blocked` label is still current before you edit the target section.
+- **#18, #19, #20, and #21** — planning prose only, behind the Repository Scientific Owner Gate. They authorize no calculation, no data access, and no empirical analysis.
+
+Pick one, follow the hygiene rules above, and run the three validation commands before opening your change. The workflow in `.github/workflows/ci.yml` runs those same three commands on every push and pull request, on Python 3.11, 3.12, and 3.13.

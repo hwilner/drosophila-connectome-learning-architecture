@@ -40,8 +40,12 @@ def count_convergent_targets(
     """
     if minimum_sources < 1:
         raise ValueError("minimum_sources must be at least one")
+    # A graph that keeps parallel edges reports the same predecessor once per edge,
+    # so the predecessors are de-duplicated before the threshold is applied. Counting
+    # edges instead of predecessors would let a single source satisfy a threshold on
+    # its own and inflate the count for every remaining target.
     return sum(
-        sum(predecessor in source_nodes for predecessor in graph.predecessors(target))
+        len({predecessor for predecessor in graph.predecessors(target) if predecessor in source_nodes})
         >= minimum_sources
         for target in target_nodes
     )
@@ -61,7 +65,18 @@ def count_reciprocal_cross_group_pairs(
 
     Returns:
         Number of pairs containing both directed cross-group edges.
+
+    Raises:
+        ValueError: If the two groups share a node. An overlapping node makes the
+            same pair reachable as both ``(first, second)`` and ``(second, first)``,
+            so counting pairs without rejecting the overlap would report one
+            reciprocal pair twice.
     """
+    if set(first_group) & set(second_group):
+        raise ValueError(
+            "The two groups must not share a node: a shared node makes one "
+            "reciprocal pair countable twice"
+        )
     return sum(
         graph.has_edge(first_node, second_node) and graph.has_edge(second_node, first_node)
         for first_node in first_group

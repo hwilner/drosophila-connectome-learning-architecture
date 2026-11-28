@@ -16,7 +16,7 @@ Everything in this section is implemented, tested, and can be verified by runnin
 
 **Completed diagnostics (recorded qualitatively).** Two predefined structural diagnostics were completed on a fixed labelled directed representation: the convergence diagnostic was **non-discriminative** under both predefined reference families, and the reciprocal-pair diagnostic **changed direction** between families. No numerical outcomes are stored in this tree, by design (see Release Boundary).
 
-**Release-boundary scanner (`tools/check_public_release_boundary.py`).** Scans `git ls-files` paths and tracked text for prohibited path categories, binary/output suffixes, external URLs, personal-email patterns, and result-field markers. Run it before every review request.
+**Release-boundary scanner (`tools/check_public_release_boundary.py`).** Scans `git ls-files` paths and tracked text for prohibited path categories, binary/output suffixes, external URLs, personal-email patterns, and result-field markers. Every tracked text file is read regardless of its extension, and a tracked file that cannot be read is reported rather than skipped. Four exemptions narrow the scan, each scoped to a single rule and listed in the release boundary document. Run it before every review request.
 
 ## Intended
 

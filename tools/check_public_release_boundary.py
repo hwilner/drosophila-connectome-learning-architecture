@@ -1,5 +1,24 @@
 #!/usr/bin/env python3
-"""Check tracked text and paths against this repository's public release boundary."""
+"""Check tracked text and paths against this repository's public release boundary.
+
+The scanner reads only the paths Git reports as tracked and the text of those
+tracked files. Every tracked file whose extension marks it as text is read, so a
+workflow, configuration, or shell file cannot carry a marker unnoticed. The
+owner-approved exemptions narrow that scope, and each is narrower than the rule
+it exempts:
+
+- ``docs/figures/`` is skipped entirely, because it holds the generated
+  illustrations the public documentation links.
+- ``docs/INTRODUCTION.md`` and ``docs/EXTENDED_INTRODUCTION.md`` are exempt from
+  the external-URL rule only, because they carry the verified reference list.
+  Every other rule still applies to them.
+- ``tests/test_check_public_release_boundary.py`` is exempt from the
+  protected-location rule only, because a test for that rule has to spell out
+  the protected directory names to prove they are detected.
+
+The exemptions are listed in ``docs/RELEASE_BOUNDARY.md`` so that a reviewer can
+tell which files the guard deliberately does not check.
+"""
 
 from __future__ import annotations
 
@@ -79,11 +98,49 @@ TEXT_MARKERS = {
 PROTECTED_TEST_PATH = re.compile(
     r"(?:data|results|figures|outputs|downloads|archives)(?![-\w])(?=[/\\]|[\"'])"
 )
-TEXT_SUFFIXES = frozenset({".md", ".py", ".toml", ".txt"})
+TEXT_SUFFIXES = frozenset(
+    {
+        ".cfg",
+        ".ini",
+        ".md",
+        ".py",
+        ".rst",
+        ".sh",
+        ".toml",
+        ".txt",
+        ".yaml",
+        ".yml",
+    }
+)
 # Owner-approved exemption, scoped to the protected-test-path rule only: a test for that
 # rule has to spell out the protected directory names to prove they are detected. Every
 # other rule, and the whole of every other tracked file, is still enforced.
 SCANNER_TEST_PATH = Path("tests/test_check_public_release_boundary.py")
+# Owner-approved exemption, scoped to the external-URL rule only: both introduction
+# documents carry the verified reference list, whose links are provenance rather than
+# an accidental external reference. Every other rule still applies to them, so a
+# personal-email pattern or a result-field marker in either file is still reported.
+URL_EXEMPT_PATHS = frozenset(
+    {Path("docs/INTRODUCTION.md"), Path("docs/EXTENDED_INTRODUCTION.md")}
+)
+# Owner-approved exemption for the generated illustrations the public documentation
+# links. The whole directory is skipped, so it holds images and nothing else.
+FIGURE_DIRECTORY_PREFIX = ("docs", "figures")
+
+
+def is_scanned_text(relative_path: Path) -> bool:
+    """Report whether a tracked path is read as text by the scanner.
+
+    Args:
+        relative_path: Repository-relative path of a tracked file.
+
+    Returns:
+        True when the file's extension marks it as text, and also when the file has
+        no extension at all, because a name such as ``LICENSE`` or ``Makefile``
+        carries text just as much as a ``.md`` file does.
+    """
+    suffix = relative_path.suffix.lower()
+    return suffix in TEXT_SUFFIXES or not suffix
 
 
 def tracked_paths(repository_root: Path) -> list[Path]:
@@ -122,22 +179,26 @@ def find_violations(repository_root: Path, paths: Iterable[Path]) -> list[str]:
     violations: list[str] = []
     for relative_path in paths:
         parts = set(relative_path.parts)
-        if relative_path.parts[:2] == ("docs", "figures"):
+        if relative_path.parts[:2] == FIGURE_DIRECTORY_PREFIX:
             # Owner-approved exemption: generated illustrations in docs/figures/.
             continue
         if parts & FORBIDDEN_PATH_PARTS:
             violations.append(f"{relative_path}: prohibited tracked path category")
         if relative_path.suffix.lower() in FORBIDDEN_SUFFIXES:
             violations.append(f"{relative_path}: prohibited tracked file suffix")
-        if relative_path.suffix.lower() not in TEXT_SUFFIXES:
+        if not is_scanned_text(relative_path):
             continue
-        if relative_path == Path("docs/INTRODUCTION.md"):
+        try:
+            text = (repository_root / relative_path).read_text(encoding="utf-8", errors="replace")
+        except OSError as error:
+            # A tracked file that cannot be read was not checked, so reporting success
+            # would claim a coverage the scan does not have.
+            violations.append(f"{relative_path}: tracked file could not be read ({error})")
             continue
-        text = (repository_root / relative_path).read_text(encoding="utf-8", errors="replace")
         markers = TEXT_MARKERS
-        if relative_path == Path("docs/EXTENDED_INTRODUCTION.md"):
-            # Owner-approved exemption: docs/EXTENDED_INTRODUCTION.md is exempt
-            # from the external-URL rule only; all other markers still apply.
+        if relative_path in URL_EXEMPT_PATHS:
+            # Owner-approved exemption: the verified reference list. Only the
+            # external-URL rule is waived for these documents.
             markers = {
                 description: pattern
                 for description, pattern in TEXT_MARKERS.items()
@@ -154,6 +215,22 @@ def find_violations(repository_root: Path, paths: Iterable[Path]) -> list[str]:
         ):
             violations.append(f"{relative_path}: test references a protected repository location")
     return violations
+
+
+def exempted_paths(paths: Iterable[Path]) -> list[Path]:
+    """List the tracked paths that a documented exemption narrows or skips.
+
+    Args:
+        paths: Paths obtained from Git's tracked-file listing.
+
+    Returns:
+        Paths that an exemption applies to, in the order they were supplied.
+    """
+    return [
+        path
+        for path in paths
+        if path.parts[:2] == FIGURE_DIRECTORY_PREFIX or path in URL_EXEMPT_PATHS
+    ]
 
 
 def main() -> int:
@@ -173,7 +250,11 @@ def main() -> int:
         for violation in violations:
             print(f"- {violation}", file=sys.stderr)
         return 1
-    print(f"Public release boundary check passed for {len(paths)} tracked paths.")
+    exempted = exempted_paths(paths)
+    print(
+        f"Public release boundary check passed for {len(paths)} tracked paths "
+        f"({len(exempted)} under a documented exemption)."
+    )
     return 0
 
 

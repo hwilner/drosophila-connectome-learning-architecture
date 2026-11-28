@@ -24,6 +24,23 @@ Run it from a Git working tree:
 python tools/check_public_release_boundary.py
 ```
 
+### What is scanned
+
+Every tracked file whose extension marks it as text is read: `.cfg`, `.ini`, `.md`, `.py`, `.rst`, `.sh`, `.toml`, `.txt`, `.yaml`, and `.yml`. A tracked file with **no** extension, such as `LICENSE` or `Makefile`, is read as text as well, because such a file carries text just as much as a `.md` file does. A tracked file that cannot be read is reported as a violation rather than skipped, so the scanner never reports success for a scan that could not look at the tree.
+
+### Exemptions
+
+Four exemptions are in force. Each is narrower than the rule it exempts, and each is listed here so that a reviewer can tell which files the guard deliberately does not check.
+
+| Exempted path | Rule it is exempt from | Why |
+|---|---|---|
+| `docs/figures/` | The whole check | It holds the generated illustrations the public documentation links. Only image files belong there. |
+| `docs/INTRODUCTION.md` | The external-URL rule only | It carries the verified reference list. Every other rule, including the personal-email and result-field rules, still applies. |
+| `docs/EXTENDED_INTRODUCTION.md` | The external-URL rule only | It carries the same verified reference list. Every other rule still applies. |
+| `tests/test_check_public_release_boundary.py` | The protected-location rule only | A test for that rule has to spell out the protected directory names to prove they are detected. Every other rule, and the whole of every other tracked file, is still enforced. |
+
+The scanner reports how many tracked paths fall under an exemption, so the size of its deliberate blind spot is visible in its output. Widening an exemption is an owner decision.
+
 The scanner is a conservative guardrail, not a substitute for review. Reviewers should confirm that a change remains data-free and that qualitative status language accurately states both findings and limitations.
 
 ## Routine validation

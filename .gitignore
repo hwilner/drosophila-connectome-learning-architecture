@@ -79,6 +79,11 @@ venv/
 *.tmp
 *.bak
 
+# Continuous-integration workflow definitions
+# The repository ignores YAML by default, so the workflow that enforces the
+# documented validation commands needs an explicit exception to be tracked.
+!.github/workflows/*.yml
+
 # Generated scientific illustrations that are part of the public documentation
 !docs/figures/
 !docs/figures/*.png
